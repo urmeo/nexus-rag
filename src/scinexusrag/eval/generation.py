@@ -74,7 +74,7 @@ def evaluate(
     dense = ExactDenseRetriever(embedder, chunks)
     bm25 = BM25Retriever()
     bm25.rebuild(chunks)
-    hybrid = AdaptiveHybridRetriever(dense, bm25, 0.5, 0.5)
+    hybrid = AdaptiveHybridRetriever(dense, bm25)
     corrective = CorrectiveRetriever(hybrid, tau=tau)
 
     initial: dict[str, list[str]] = {}

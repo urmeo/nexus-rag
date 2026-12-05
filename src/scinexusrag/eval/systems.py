@@ -29,8 +29,8 @@ def build_systems(
     bm25 = BM25Retriever()
     bm25.rebuild(chunks)
 
-    hybrid = HybridRetriever(dense, bm25, 0.5, 0.5)
-    adaptive = AdaptiveHybridRetriever(dense, bm25, 0.5, 0.5)
+    hybrid = HybridRetriever(dense, bm25)
+    adaptive = AdaptiveHybridRetriever(dense, bm25)
     corrective = CorrectiveRetriever(adaptive, tau=tau)
 
     def candidate_depth(k: int) -> int:
