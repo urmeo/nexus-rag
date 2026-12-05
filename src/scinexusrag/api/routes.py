@@ -50,14 +50,12 @@ MAX_FILENAME_LENGTH = 255
 
 
 @contextmanager
-def _api_errors(detail: str, *, keep_http: bool = False) -> Iterator[None]:
+def _api_errors(detail: str) -> Iterator[None]:
     try:
         yield
-    except (EmbeddingConfigError, VectorStoreError):
+    except (EmbeddingConfigError, VectorStoreError, HTTPException):
         raise
-    except Exception as error:
-        if keep_http and isinstance(error, HTTPException):
-            raise
+    except Exception:
         logger.exception(detail)
         raise HTTPException(status_code=500, detail=detail) from None
 
@@ -141,7 +139,7 @@ async def _ingest_upload(file: UploadFile) -> UploadResponse:
 
     max_mb = get_settings().api.max_upload_mb
     max_bytes = max_mb * 1024 * 1024
-    with _api_errors("Failed to process document", keep_http=True):
+    with _api_errors("Failed to process document"):
         content = await file.read(max_bytes + 1)
         if len(content) > max_bytes:
             raise HTTPException(status_code=413, detail=f"File too large. Maximum size: {max_mb}MB")
@@ -167,7 +165,7 @@ async def _ingest_upload(file: UploadFile) -> UploadResponse:
 )
 @limiter.limit(query_limit)
 async def query_documents(request: Request, payload: QueryRequest) -> QueryResponse:
-    with _api_errors("Failed to process query", keep_http=True):
+    with _api_errors("Failed to process query"):
         rag = get_nexusrag()
         started = time.monotonic()
         response = await asyncio.to_thread(rag.query, payload.question)
@@ -226,7 +224,7 @@ async def delete_document(document_id: str) -> DeleteResponse:
     ):
         raise HTTPException(status_code=400, detail="Invalid document ID")
 
-    with _api_errors("Failed to delete document", keep_http=True):
+    with _api_errors("Failed to delete document"):
         rag = get_nexusrag()
         success = await asyncio.to_thread(rag.delete_document, document_id)
 
