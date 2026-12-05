@@ -38,7 +38,7 @@ from scinexusrag.api.uploads import validate_upload
 from scinexusrag.ingestion.embedder import EmbeddingConfigError
 from scinexusrag.ingestion.parser import FORMATS
 from scinexusrag.settings import get_settings
-from scinexusrag.storage.document_store import INDEX_STEM, MAX_ID_LENGTH, SAFE_ID_PATTERN
+from scinexusrag.storage.document_store import validate_document_id
 from scinexusrag.storage.vector_store import VectorStoreError
 from scinexusrag.utils.filenames import basename, resolve_display_name
 from scinexusrag.version import __version__
@@ -216,13 +216,10 @@ async def list_documents(
     dependencies=[Depends(require_same_site)],
 )
 async def delete_document(document_id: str) -> DeleteResponse:
-    if (
-        not document_id
-        or len(document_id) > MAX_ID_LENGTH
-        or not SAFE_ID_PATTERN.fullmatch(document_id)
-        or document_id.casefold() == INDEX_STEM
-    ):
-        raise HTTPException(status_code=400, detail="Invalid document ID")
+    try:
+        validate_document_id(document_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid document ID") from None
 
     with _api_errors("Failed to delete document"):
         rag = get_nexusrag()

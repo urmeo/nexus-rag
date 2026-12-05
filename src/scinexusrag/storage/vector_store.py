@@ -1,7 +1,6 @@
 """Vector storage."""
 
 import json
-import re
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -20,8 +19,8 @@ from numpy.typing import NDArray
 
 from scinexusrag.models import Chunk
 from scinexusrag.ingestion.embedder import EmbeddingConfig, EmbeddingConfigError
+from scinexusrag.storage.document_store import SAFE_ID_PATTERN
 
-SAFE_ID_PATTERN = re.compile(r"^[a-zA-Z0-9_-]+$")
 EMBEDDING_CONFIG_KEY = b"nexusrag.embedding_config"
 SCAN_PAGE_SIZE = 10_000
 
