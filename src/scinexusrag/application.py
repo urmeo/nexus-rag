@@ -28,6 +28,8 @@ from scinexusrag.storage.vector_store import VectorStore, VectorStoreError, drop
 
 logger = logging.getLogger(__name__)
 
+_CHUNK_SIZE_SLACK = 300
+
 
 @dataclass
 class IngestResult:
@@ -86,10 +88,8 @@ class NexusRAG:
             self._chunker = HierarchicalChunker(
                 min_chunk_size=self.settings.ingestion.min_chunk_size,
                 target_chunk_size=self.settings.ingestion.chunk_size,
-                max_chunk_size=self.settings.ingestion.chunk_size + 300,
+                max_chunk_size=self.settings.ingestion.chunk_size + _CHUNK_SIZE_SLACK,
                 overlap_size=self.settings.ingestion.chunk_overlap,
-                include_context=True,
-                context_chars=150,
             )
         return self._chunker
 
@@ -153,7 +153,7 @@ class NexusRAG:
         with self._write_lock:
             if self._orchestrator is None:
                 dense = DenseRetriever(self.embedder, self.vector_store)
-                hybrid = AdaptiveHybridRetriever(dense, self.bm25, 0.5, 0.5)
+                hybrid = AdaptiveHybridRetriever(dense, self.bm25)
                 sc = self.settings.self_correction
                 retriever = CorrectiveRetriever(
                     hybrid,

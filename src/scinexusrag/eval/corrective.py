@@ -103,7 +103,7 @@ def evaluate(
     dense = ExactDenseRetriever(embedder, chunks)
     bm25 = BM25Retriever()
     bm25.rebuild(chunks)
-    adaptive = AdaptiveHybridRetriever(dense, bm25, 0.5, 0.5)
+    adaptive = AdaptiveHybridRetriever(dense, bm25)
 
     def base_ndcg_for(
         queries: dict[str, str], qrels: dict[str, dict[str, int]], query_ids: list[str]
