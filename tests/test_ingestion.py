@@ -711,7 +711,6 @@ class TestEmbedder:
         with patch("sentence_transformers.SentenceTransformer") as mock_cls:
             mock_model = MagicMock()
             mock_model.get_embedding_dimension.return_value = 384
-            mock_model.get_sentence_embedding_dimension.return_value = 384
             rng = np.random.default_rng(0)
 
             def mock_encode(texts, **kwargs):
@@ -1005,10 +1004,9 @@ def test_invalid_model_dimension_never_reaches_encoder(model_factory, dimension)
     model.encode.assert_not_called()
 
 
-def test_sentence_dimension_api_is_supported(model_factory):
+def test_numpy_integer_dimension_is_supported(model_factory):
     model = model_factory.return_value
-    model.get_embedding_dimension = None
-    model.get_sentence_embedding_dimension.return_value = np.int64(3)
+    model.get_embedding_dimension.return_value = np.int64(3)
 
     assert Embedder().dimension == 3
 
@@ -1016,7 +1014,6 @@ def test_sentence_dimension_api_is_supported(model_factory):
 def test_missing_dimension_api_has_clear_error(model_factory):
     model = model_factory.return_value
     model.get_embedding_dimension = None
-    model.get_sentence_embedding_dimension = None
 
     with pytest.raises(EmbeddingConfigError, match="dimension"):
         _ = Embedder().dimension

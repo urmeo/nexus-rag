@@ -68,8 +68,6 @@ def default_prefixes(model_name: str) -> tuple[str, str]:
 def _model_dimension(model: Any) -> int:
     get_dimension = getattr(model, "get_embedding_dimension", None)
     if not callable(get_dimension):
-        get_dimension = getattr(model, "get_sentence_embedding_dimension", None)
-    if not callable(get_dimension):
         raise EmbeddingConfigError("Model does not expose its embedding dimension.")
     dimension = get_dimension()
     if isinstance(dimension, bool) or not isinstance(dimension, Integral) or dimension <= 0:
