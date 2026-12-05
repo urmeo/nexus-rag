@@ -26,6 +26,22 @@ MAX_ID_LENGTH = 64
 INDEX_STEM = "_index"
 
 
+def validate_document_id(doc_id: str) -> str:
+    if not isinstance(doc_id, str) or not doc_id:
+        raise ValueError("Document ID must be a nonempty string")
+
+    if len(doc_id) > MAX_ID_LENGTH:
+        raise ValueError(f"Document ID too long (max {MAX_ID_LENGTH} chars)")
+
+    if not SAFE_ID_PATTERN.fullmatch(doc_id):
+        raise ValueError("Document ID contains invalid characters")
+
+    if doc_id.casefold() == INDEX_STEM:
+        raise ValueError(f"Document ID '{INDEX_STEM}' is reserved for the store index")
+
+    return doc_id
+
+
 class DocumentStoreError(RuntimeError):
     """Stored documents or their index cannot be read safely."""
 
@@ -41,22 +57,6 @@ class DocumentStore:
         self._index_path = self.path / f"{INDEX_STEM}.json"
         self._index: dict[str, dict[str, Any]] | None = None
         self._index_lock = threading.RLock()
-
-    @staticmethod
-    def _validate_doc_id(doc_id: str) -> str:
-        if not isinstance(doc_id, str) or not doc_id:
-            raise ValueError("Document ID must be a nonempty string")
-
-        if len(doc_id) > MAX_ID_LENGTH:
-            raise ValueError(f"Document ID too long (max {MAX_ID_LENGTH} chars)")
-
-        if not SAFE_ID_PATTERN.fullmatch(doc_id):
-            raise ValueError("Document ID contains invalid characters")
-
-        if doc_id.casefold() == INDEX_STEM:
-            raise ValueError(f"Document ID '{INDEX_STEM}' is reserved for the store index")
-
-        return doc_id
 
     def _get_index(self) -> dict[str, dict[str, Any]]:
         if self._index is None:
@@ -85,7 +85,7 @@ class DocumentStore:
         folded_ids: set[str] = set()
         for doc_id in set(index) | on_disk:
             try:
-                self._validate_doc_id(doc_id)
+                validate_document_id(doc_id)
                 if doc_id in on_disk:
                     self._doc_path(doc_id)
             except ValueError as exc:
@@ -205,7 +205,7 @@ class DocumentStore:
                 os.unlink(tmp_path)
 
     def _doc_path(self, doc_id: str) -> Path:
-        safe_id = self._validate_doc_id(doc_id)
+        safe_id = validate_document_id(doc_id)
         doc_path = self.path / f"{safe_id}.json"
         if doc_path.is_symlink():
             raise ValueError("Document path cannot be a symbolic link")
@@ -222,7 +222,7 @@ class DocumentStore:
             raise ValueError("Document ID differs from an existing ID only by letter case")
 
     def add(self, document: ParsedDocument) -> str:
-        doc_id = self._validate_doc_id(document.id)
+        doc_id = validate_document_id(document.id)
         doc_dict = {
             "id": doc_id,
             "content": document.content,
@@ -257,7 +257,7 @@ class DocumentStore:
         return doc_id
 
     def update_metadata(self, doc_id: str, key: str, value: Any) -> bool:
-        self._validate_doc_id(doc_id)
+        validate_document_id(doc_id)
         if not isinstance(key, str) or not key:
             raise ValueError("Metadata key must be a nonempty string")
         with self._index_lock:
@@ -276,7 +276,7 @@ class DocumentStore:
             return True
 
     def exists(self, doc_id: str) -> bool:
-        self._validate_doc_id(doc_id)
+        validate_document_id(doc_id)
         with self._index_lock:
             return doc_id in self._get_index()
 
